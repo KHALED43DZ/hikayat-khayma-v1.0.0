@@ -28,7 +28,7 @@
   const SKEY = 'hk-settings-v1', MIG = 'hk-migrated-v1';
   const DEFAULTS = {
     keysText: '', voiceKeysText: '', scriptModel: 'gemini-2.5-flash', ttsModel: 'gemini-2.5-flash-preview-tts',
-    demo: false, workers: 2,
+    demo: false, workers: 2, modelsScript: [], modelsTts: [],
     story: 'random', duration: 2, orient: 'v', quality: 720, costume: 'general', ambience: 'night', dialect: 'الدارجة الجزائرية',
     voiceSheikh: 'Algenib', voiceAjouz: 'Gacrux',
     subOn: true, subSize: 'm', subPos: 'bottom', subColor: '#ffffff', subHi: '#ffd54a', subFont: 'Cairo',

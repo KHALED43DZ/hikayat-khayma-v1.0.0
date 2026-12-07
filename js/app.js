@@ -1,7 +1,7 @@
 /* app.js — الواجهة + خط الإنتاج: (ترند) ← سيناريو ← صوت ← تصوير ← حفظ */
 (function (g) {
   'use strict';
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const NUM = new Set(['duration', 'quality', 'workers']);
@@ -23,7 +23,46 @@
   const fmtDur = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
 
   // ===== إعدادات: ربط الحقول =====
+  const DEF_SCRIPT = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.0-flash'], DEF_TTS = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'];
+  function fillModels() {
+    const S = Settings.get();
+    const fill = (id, saved, defs, cur) => { const list = [...new Set([...(saved && saved.length ? saved : defs), cur].filter(Boolean))]; $(id).innerHTML = list.map((m) => `<option value="${m}">${m}</option>`).join(''); $(id).value = cur; };
+    fill('#selScriptModel', S.modelsScript, DEF_SCRIPT, S.scriptModel); fill('#selTtsModel', S.modelsTts, DEF_TTS, S.ttsModel);
+  }
+  // استخراج المفاتيح من نص ملف: AIza... أو سطر لكل مفتاح
+  function extractKeys(txt) {
+    const m = String(txt).match(/AIza[0-9A-Za-z_\-]{30,}/g); if (m && m.length) return m;
+    return String(txt).split(/[\r\n,;]+/).map((x) => x.replace(/^.*[=:]\s*/, '').trim()).filter((x) => /^[0-9A-Za-z_\-]{30,}$/.test(x));
+  }
+  function bindKeyTools() {
+    let target = null; const fi = $('#keysFile');
+    $$('.loadkeys').forEach((b) => b.addEventListener('click', () => { target = b.dataset.target; fi.value = ''; fi.click(); }));
+    fi.addEventListener('change', async () => {
+      const f = fi.files[0]; if (!f || !target) return; const ta = $('[data-s=' + target + ']');
+      const found = extractKeys(await f.text()); const have = keysOf(ta.value), all = [...new Set([...have, ...found])];
+      ta.value = all.join('\n'); Settings.set({ [target]: ta.value });
+      $('#modelsStatus').textContent = found.length ? '✓ تم تحميل ' + found.length + ' مفتاح من الملف (المجموع ' + all.length + ')' : '✗ لم أجد مفاتيح في الملف';
+      log(found.length ? 'تم تحميل ' + found.length + ' مفتاح من الملف' : 'لا توجد مفاتيح صالحة في الملف', found.length ? 'ok' : 'e');
+    });
+    $('#btnModels').addEventListener('click', async () => {
+      const S = Settings.get(), keys = [...new Set([...keysOf(S.keysText), ...keysOf(S.voiceKeysText)])], st = $('#modelsStatus'), btn = $('#btnModels');
+      if (!keys.length) { st.textContent = 'أضف مفتاحاً أولاً (يدوياً أو من ملف txt)'; return; }
+      btn.disabled = true; st.textContent = 'جارٍ فحص ' + keys.length + ' مفتاح…';
+      try {
+        const r = await Gemini.listModels(keys);
+        if (!r.ok) { st.textContent = '✗ لا مفتاح صالح: ' + (r.bad[0] || ''); return; }
+        const p = {}; if (r.script.length) p.modelsScript = r.script; if (r.tts.length) p.modelsTts = r.tts;
+        const cur = Settings.get(); if (r.script.length && !r.script.includes(cur.scriptModel)) p.scriptModel = r.script.find((m) => /2\.5-flash$/.test(m)) || r.script[0];
+        if (r.tts.length && !r.tts.includes(cur.ttsModel)) p.ttsModel = r.tts[0];
+        Settings.set(p); fillModels();
+        st.textContent = '✓ ' + r.ok + '/' + keys.length + ' مفتاح صالح — ' + r.script.length + ' نموذج نصي، ' + r.tts.length + ' نموذج صوتي' + (r.bad.length ? ' — مرفوض: ' + r.bad.join(' | ') : '');
+        log('تم تحديث قائمة النماذج', 'ok');
+      } catch (e) { st.textContent = '✗ ' + e.message; } finally { btn.disabled = false; }
+    });
+  }
+
   function bindSettings() {
+    fillModels(); bindKeyTools();
     const S = Settings.get();
     $('#selStory').innerHTML = Object.entries(Gemini.STORY_TYPES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
     $('#selCostume').innerHTML = Object.entries(Theater.COSTUMES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');

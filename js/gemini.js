@@ -39,10 +39,15 @@
     let last;
     for (let a = 0; a < tries; a++) {
       const key = await pool.acquire(sig, onWait);
-      let r;
+      let r; const tc = new AbortController(), to = setTimeout(() => tc.abort(), 60000);
+      if (sig) sig.addEventListener('abort', () => tc.abort(), { once: true });
       try {
-        r = await fetch(BASE + model + ':generateContent', { method: 'POST', signal: sig, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key.k }, body: JSON.stringify(body) });
-      } catch (e) { if (e.name === 'AbortError') throw e; last = e; await sleep(1500 * (a + 1), sig); continue; }
+        r = await fetch(BASE + model + ':generateContent?key=' + encodeURIComponent(key.k), { method: 'POST', signal: tc.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      } catch (e) {
+        clearTimeout(to); if (sig && sig.aborted) throw new DOMException('aborted', 'AbortError');
+        last = new Error('تعذّر الاتصال بخوادم Google (' + (e.name === 'AbortError' ? 'انتهت المهلة 60 ث' : e.message) + ') — تحقق من الإنترنت أو جرّب VPN/شبكة أخرى'); await sleep(1500 * (a + 1), sig); continue;
+      }
+      clearTimeout(to);
       if (r.ok) return r.json();
       let j = {}; try { j = await r.json(); } catch (e) { }
       const msg = (j.error && j.error.message) || ('HTTP ' + r.status);
@@ -247,5 +252,24 @@ ${o.trendNote ? 'موضوع رائج لتحويله إلى حكاية شعبية
     return out;
   }
 
-  g.Gemini = { QuotaError, KeyPool, STORY_TYPES, pickSeed, genScript, genTrend, normalize, tts, demoScript, demoVoice, sleep };
+  // ===== قائمة النماذج المتاحة لكل مفتاح =====
+  async function listModels(keys, onEach) {
+    const script = new Map(), tts = new Map(); let ok = 0; const bad = [];
+    for (const k of keys) {
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=' + encodeURIComponent(k));
+        const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status);
+        ok++; if (onEach) onEach(k, true);
+        for (const m of j.models || []) {
+          const id = String(m.name || '').replace(/^models\//, ''), meth = m.supportedGenerationMethods || [];
+          if (!meth.includes('generateContent')) continue;
+          if (/tts/i.test(id)) tts.set(id, m.displayName || id);
+          else if (/gemini|gemma/i.test(id) && !/image|embedding|aqa|imagen|veo|live|audio|robotics|computer-use/i.test(id)) script.set(id, m.displayName || id);
+        }
+      } catch (e) { bad.push(k.slice(0, 8) + '…: ' + e.message); if (onEach) onEach(k, false, e.message); }
+    }
+    return { script: [...script.keys()].sort().reverse(), tts: [...tts.keys()].sort().reverse(), ok, bad };
+  }
+
+  g.Gemini = { listModels, QuotaError, KeyPool, STORY_TYPES, pickSeed, genScript, genTrend, normalize, tts, demoScript, demoVoice, sleep };
 })(window);
