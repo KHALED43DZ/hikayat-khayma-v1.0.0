@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>حكايات الخيمة</title>
 <meta name="theme-color" content="#2a120a">
-<meta name="app-version" content="1.0.0">
+<meta name="app-version" content="1.1.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="logo">⛺</span><h1>حكايات الخيمة</h1><span class="ver" id="ver">الإصدار v1.0.0</span></div>
+  <div class="brand"><span class="logo">⛺</span><h1>حكايات الخيمة</h1><span class="ver" id="ver">الإصدار v1.1.0</span></div>
   <div class="top-btns"><button id="btnSettings" class="ghost" title="الإعدادات">⚙️ الإعدادات</button></div>
 </header>
 
@@ -67,11 +67,16 @@
     <div class="dlg-head"><h2>الإعدادات</h2><button value="close" class="ghost">إغلاق ✕</button></div>
     <details open><summary>مفاتيح Gemini</summary>
       <label>مفاتيح التحليل (السيناريو والبحث) — مفتاح في كل سطر<textarea data-s="keysText" rows="3" dir="ltr" placeholder="AIza..."></textarea></label>
+      <button type="button" class="ghost loadkeys" data-target="keysText">📂 تحميل المفاتيح من ملف txt</button>
       <label>مفاتيح الصوت (اختياري، وإلا تُستعمل مفاتيح التحليل)<textarea data-s="voiceKeysText" rows="3" dir="ltr" placeholder="AIza..."></textarea></label>
+      <button type="button" class="ghost loadkeys" data-target="voiceKeysText">📂 تحميل المفاتيح من ملف txt</button>
       <div class="row2">
-        <label>نموذج السيناريو<input data-s="scriptModel" dir="ltr"></label>
-        <label>نموذج الصوت<input data-s="ttsModel" dir="ltr"></label>
+        <label>نموذج السيناريو<select data-s="scriptModel" id="selScriptModel" dir="ltr"></select></label>
+        <label>نموذج الصوت<select data-s="ttsModel" id="selTtsModel" dir="ltr"></select></label>
       </div>
+      <button type="button" class="ghost" id="btnModels">🔄 استدعاء النماذج المتاحة لمفاتيحي</button>
+      <p class="hint" id="modelsStatus"></p>
+      <input type="file" id="keysFile" accept=".txt,text/plain" hidden>
       <label>عدد العمّال المتوازيين للصوت<input type="number" min="1" max="6" data-s="workers"></label>
       <p class="hint">المفاتيح تُحفظ في متصفحك فقط. تُرسل مباشرة إلى Google ولا تمر بأي خادم.</p>
     </details>
@@ -108,12 +113,12 @@
   </form>
 </dialog>
 
-<script src="js/stage.js?v=1.0.0"></script>
-<script src="js/theater.js?v=1.0.0"></script>
-<script src="js/cast.js?v=1.0.0"></script>
-<script src="js/db.js?v=1.0.0"></script>
-<script src="js/gemini.js?v=1.0.0"></script>
-<script src="js/recorder.js?v=1.0.0"></script>
-<script src="js/app.js?v=1.0.0"></script>
+<script src="js/stage.js?v=1.1.0"></script>
+<script src="js/theater.js?v=1.1.0"></script>
+<script src="js/cast.js?v=1.1.0"></script>
+<script src="js/db.js?v=1.1.0"></script>
+<script src="js/gemini.js?v=1.1.0"></script>
+<script src="js/recorder.js?v=1.1.0"></script>
+<script src="js/app.js?v=1.1.0"></script>
 </body>
 </html>

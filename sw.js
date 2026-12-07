@@ -1,5 +1,5 @@
 /* sw.js — network-first لنفس الأصل، الكاش باسم الإصدار */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CACHE = 'hk-v' + VERSION;
 const CORE = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/stage.js', 'js/theater.js', 'js/cast.js', 'js/db.js', 'js/gemini.js', 'js/recorder.js', 'js/app.js'];
